@@ -130,6 +130,7 @@ export class ProductRepository implements TProductRepository {
             .values({
                 productTitle: input.productTitle,
                 genre: input.genre ?? null,
+                orientation: input.orientation,
                 pages: input.pages ?? null,
                 publishedYear: input.publishedYear ?? null,
                 description: input.description ?? null,

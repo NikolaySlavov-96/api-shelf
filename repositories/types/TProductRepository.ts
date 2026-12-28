@@ -12,7 +12,9 @@ export type TProductWithRelations = TProductRecord & {
 };
 
 export type TProductCreateInput = Pick<TProductRow, 'productTitle'> &
-    Partial<Pick<TProductRow, 'genre' | 'pages' | 'publishedYear' | 'description' | 'authorsSeparator'>>;
+    Partial<
+        Pick<TProductRow, 'authorsSeparator' | 'description' | 'genre' | 'orientation' | 'pages' | 'publishedYear'>
+    >;
 
 export type TProductListQuery = {
     offset: number;

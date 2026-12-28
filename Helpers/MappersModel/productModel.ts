@@ -1,3 +1,4 @@
+import { EBookOrientation } from '../../constants';
 import { type TProductWithRelations } from '../../repositories';
 
 import fileModel from './fileModel';
@@ -10,6 +11,7 @@ const productModel = (data: TProductWithRelations) => {
         productType: data.genre,
         productStatus: data.isVerify,
         productTitle: data.productTitle,
+        orientation: data.orientation ?? EBookOrientation.COVER,
         pages: data.pages ?? null,
         publishedYear: data.publishedYear ?? null,
         description: data.description ?? null,
