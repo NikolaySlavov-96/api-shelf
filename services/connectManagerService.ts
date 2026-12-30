@@ -1,17 +1,12 @@
 import { generateDateForDB } from '../Helpers';
 import { repositories } from '../repositories';
 
-import { authProvider } from './auth';
-
-export const registerNewVisitor = async (socketId: string, token?: string) => {
-    const payload = token ? await authProvider.verifyAccessToken(token) : null;
-    const hasPayload = payload && '_id' in payload;
-
+export const registerNewVisitor = (socketId: string, userId: number | null) => {
     const currentTime = generateDateForDB();
     return repositories.session.create({
         connectId: socketId,
         connectedAt: currentTime,
-        userId: hasPayload ? Number(payload?._id) : null,
+        userId,
     });
 };
 

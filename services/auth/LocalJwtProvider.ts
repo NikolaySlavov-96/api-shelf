@@ -1,10 +1,7 @@
-import { verifyToken } from '../../util';
+import { _verifyToken as verifyToken } from '../../util/_token';
 
 import { type IAuthProvider, type TVerifyResult } from './AuthProvider';
 
 export const localJwtProvider: IAuthProvider = {
-    // TODO(lint): drop `async` — the body has no `await` (require-await).
-    verifyAccessToken: async (token: string): Promise<TVerifyResult> => {
-        return verifyToken(token);
-    },
+    verifyAccessToken: (token: string): Promise<TVerifyResult> => Promise.resolve(verifyToken(token)),
 };

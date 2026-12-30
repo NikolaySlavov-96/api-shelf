@@ -1,9 +1,8 @@
-import { cacheKeys, ESendEvents, EUserRole, MESSAGES, queryOperators, RESPONSE_STATUS_CODE } from '../constants';
+import { cacheKeys, ESendEvents, queryOperators, RESPONSE_STATUS_CODE } from '../constants';
 import { emitToSocketEvent } from '../Events';
-import { buildCacheKey, getAuthContext, pageParser, searchParser, statusParser } from '../Helpers';
+import { buildCacheKey, getUserId, pageParser, searchParser, statusParser } from '../Helpers';
 import { cacheDataWithExpiration, deleteCacheEntry, deleteKeysWithPrefix } from '../services/cacheService';
 import * as productService from '../services/productService';
-import { updateMessage } from '../util';
 
 export const getAllProducts = async (req, res, next) => {
     const { limit, offset } = pageParser(req?.query);
@@ -12,8 +11,7 @@ export const getAllProducts = async (req, res, next) => {
 
     const filterOperator = queryOperators.ILIKE;
 
-    // Status filtering only makes sense for a logged-in user (reads token if present)
-    const userId = req?.user?._id;
+    const userId = getUserId(req);
 
     try {
         const result = await productService.getAllData({
@@ -56,16 +54,6 @@ export const getProductById = async (req, res, next) => {
 
 export const createProduct = async (req, res, next) => {
     try {
-        const auth = getAuthContext(req);
-        if (!auth?.isVerify) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.ACCOUNT_IS_NOT_VERIFY).user);
-            return;
-        }
-        if (auth.role !== EUserRole.SUPPORT) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.PERMISSION).user);
-            return;
-        }
-
         const result = await productService.create(req.body);
 
         if (result.id) {

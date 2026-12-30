@@ -8,7 +8,7 @@ export default (app, express, fileUpload) => {
 
     app.use(express.static(SYSTEM_FILE_DIRECTORY.PUBLIC));
     app.use(`/${SYSTEM_FILE_DIRECTORY.UPLOAD}`, express.static(SYSTEM_FILE_DIRECTORY.UPLOAD));
-    app.use(cors(''));
+    app.use(cors());
 
     app.use(
         fileUpload({

@@ -5,9 +5,12 @@ import { type TFileRecord } from './TFileRepository';
 
 export type TProductRecord = TProductRow;
 
-export type TProductWithRelations = TProductRecord & {
+export type TProductWithAuthorsAndFiles = TProductRecord & {
     authors: TAuthorRecord[];
     files: TFileRecord[];
+};
+
+export type TProductWithRelations = TProductWithAuthorsAndFiles & {
     userStatusId: number | null;
 };
 

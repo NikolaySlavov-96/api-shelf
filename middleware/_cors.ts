@@ -1,15 +1,17 @@
-const parseAllowedOrigins = (): string[] => {
-    const raw = process.env.CORS_ORIGIN ?? process.env.WEB_URI ?? '';
+import { type NextFunction, type Request, type Response } from '../Types/expressType';
+
+export const parseAllowedOrigins = (env: NodeJS.ProcessEnv): string[] => {
+    const raw = env.CORS_ORIGIN ?? env.WEB_URI ?? '';
     return raw
         .split(',')
         .map((o) => o.trim())
         .filter(Boolean);
 };
 
-export default (_whitelist?: string | string[]) => {
-    const allowedOrigins = parseAllowedOrigins();
+export const allowedOrigins = parseAllowedOrigins(process.env);
 
-    return (req, res, next) => {
+export default () => {
+    return (req: Request, res: Response, next: NextFunction) => {
         const requestOrigin = req.headers.origin;
         if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
             res.setHeader('Access-Control-Allow-Origin', requestOrigin);

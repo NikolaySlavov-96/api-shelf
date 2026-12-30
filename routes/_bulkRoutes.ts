@@ -1,10 +1,11 @@
 import { Router } from 'express';
 
+import { EUserRole } from '../constants';
+import * as bulkController from '../controller/bulkController';
+import { isAuthenticated, requireVerified } from '../middleware';
+
 const bulk = Router();
 
-import * as bulkController from '../controller/bulkController';
-import { isAuthenticated } from '../middleware';
-
-bulk.post('/', isAuthenticated(), bulkController.createBulk);
+bulk.post('/', isAuthenticated(), requireVerified(EUserRole.ADMIN), bulkController.createBulk);
 
 export default bulk;

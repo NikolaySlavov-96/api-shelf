@@ -1,5 +1,9 @@
 import { type EUserRole } from '../constants';
-import { verifyToken } from '../util';
+import { createLogger } from '../Helpers/_logger';
+
+import { authProvider, type TVerifyResult } from './auth';
+
+const log = createLogger('principalService');
 
 export type Principal = string;
 
@@ -20,22 +24,27 @@ const isValidClientId = (value: unknown): value is string => {
     return typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 };
 
-// TODO(lint): type `handshake.auth` shape (token + clientId) instead of `any` (no-explicit-any).
-export const derivePrincipal = (handshake: { auth?: any }): PrincipalInfo | null => {
-    const auth = handshake?.auth ?? {};
-    const { token } = auth;
-    const { clientId } = auth;
+type THandshake = { auth?: { token?: unknown; clientId?: unknown } };
+
+export const derivePrincipal = async (handshake: THandshake): Promise<PrincipalInfo | null> => {
+    const { token, clientId } = handshake?.auth ?? {};
 
     if (typeof token === 'string' && token.length > 0) {
-        const result = verifyToken(token);
+        let result: TVerifyResult;
+        try {
+            result = await authProvider.verifyAccessToken(token);
+        } catch (error) {
+            log.error('Socket authentication failed', error);
+            return null;
+        }
+
         if (result && '_id' in result) {
             return {
                 principal: `user:${result._id}`,
                 userId: Number(result._id),
                 role: result.role,
                 email: result.email,
-                // TODO(lint): extend the IVerifyToken type with optional `exp` to drop these `any` casts (no-explicit-any).
-                tokenExp: typeof (result as any).exp === 'number' ? (result as any).exp : null,
+                tokenExp: typeof result.exp === 'number' ? result.exp : null,
                 isAnonymous: false,
             };
         }

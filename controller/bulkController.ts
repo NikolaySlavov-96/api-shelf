@@ -1,20 +1,7 @@
-import { EUserRole, MESSAGES, RESPONSE_STATUS_CODE } from '../constants';
-import { getAuthContext } from '../Helpers';
 import * as bulkService from '../services/bulkService';
-import { updateMessage } from '../util';
 
 export const createBulk = async (req, res, next) => {
     try {
-        const auth = getAuthContext(req);
-        if (!auth?.isVerify) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.ACCOUNT_IS_NOT_VERIFY).user);
-            return;
-        }
-        if (auth.role !== EUserRole.ADMIN) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.PERMISSION).user);
-            return;
-        }
-
         const resultIds = [];
         const { body } = req;
         if (body?.products?.length >= 1) {

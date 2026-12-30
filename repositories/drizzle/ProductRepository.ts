@@ -1,7 +1,7 @@
-import { and, asc, count, eq, ilike, inArray, like, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { type TDb } from '../../db';
-import { authors, productAuthors as productAuthorsTable, products, productStatuses } from '../../db/schema';
+import { products, productStatuses } from '../../db/schema';
 import {
     type TProductCreateInput,
     type TProductListQuery,
@@ -11,20 +11,7 @@ import {
     type TProductWithRelations,
 } from '../types';
 
-const buildSearchPredicate = (db: TDb, filterOperator: string, searchContent: string): SQL => {
-    const operator = filterOperator === 'iLike' ? ilike : like;
-    const productsByAuthor = db
-        .select({ id: productAuthorsTable.productId })
-        .from(productAuthorsTable)
-        .innerJoin(authors, eq(authors.id, productAuthorsTable.authorId))
-        .where(operator(authors.name, searchContent));
-
-    return or(
-        operator(products.productTitle, searchContent),
-        operator(products.genre, searchContent),
-        inArray(products.id, productsByAuthor),
-    );
-};
+import { buildActiveStatusFilter, buildProductSearch, mapProductRelations, productRelations } from './queryUtils';
 
 export class ProductRepository implements TProductRepository {
     constructor(
@@ -33,24 +20,17 @@ export class ProductRepository implements TProductRepository {
     ) {}
 
     async findAndCount(query: TProductListQuery): Promise<TProductListResult> {
-        const conditions: SQL[] = [];
-        if (query.searchContent) {
-            conditions.push(buildSearchPredicate(this.dbRead, query.filterOperator, query.searchContent));
-        }
-        if (query.statusId && query.userId) {
-            const productsByStatus = this.dbRead
-                .select({ id: productStatuses.productId })
-                .from(productStatuses)
-                .where(
-                    and(
-                        eq(productStatuses.userId, query.userId),
-                        eq(productStatuses.statusId, query.statusId),
-                        eq(productStatuses.isDelete, false),
-                    ),
-                );
-            conditions.push(inArray(products.id, productsByStatus));
-        }
-        const where = conditions.length ? and(...conditions) : undefined;
+        const productsByStatus =
+            query.statusId && query.userId
+                ? this.dbRead
+                      .select({ id: productStatuses.productId })
+                      .from(productStatuses)
+                      .where(buildActiveStatusFilter(query.userId, query.statusId))
+                : undefined;
+        const where = and(
+            buildProductSearch(this.dbRead, query),
+            productsByStatus ? inArray(products.id, productsByStatus) : undefined,
+        );
 
         const totalRows = await this.dbRead.select({ value: count() }).from(products).where(where);
         const total = Number(totalRows[0]?.value ?? 0);
@@ -61,34 +41,20 @@ export class ProductRepository implements TProductRepository {
             offset: query.offset,
             limit: query.limit,
             with: {
-                productAuthors: {
-                    with: { author: true },
-                },
-                productFiles: {
-                    with: { file: true },
-                },
+                ...productRelations,
                 productStatuses: query.userId
                     ? {
-                          where: (productStatusesTable, { eq: equals, and: allOf }) =>
-                              allOf(
-                                  equals(productStatusesTable.userId, query.userId),
-                                  equals(productStatusesTable.isDelete, false),
-                              ),
+                          where: buildActiveStatusFilter(query.userId),
                           columns: { statusId: true },
                       }
                     : undefined,
             },
         });
 
-        const rows: TProductWithRelations[] = productRows.map((row) => {
-            const { productAuthors, productFiles, productStatuses: rowStatuses, ...productFields } = row;
-            return {
-                ...productFields,
-                authors: productAuthors.map((pa) => pa.author),
-                files: productFiles.map((pf) => pf.file),
-                userStatusId: rowStatuses?.[0]?.statusId ?? null,
-            };
-        });
+        const rows: TProductWithRelations[] = productRows.map(({ productStatuses: statuses, ...product }) => ({
+            ...mapProductRelations(product),
+            userStatusId: statuses?.[0]?.statusId ?? null,
+        }));
 
         return { count: total, rows };
     }
@@ -96,21 +62,15 @@ export class ProductRepository implements TProductRepository {
     async findById(id: number): Promise<TProductWithRelations | null> {
         const row = await this.dbRead.query.products.findFirst({
             where: eq(products.id, id),
-            with: {
-                productAuthors: { with: { author: true } },
-                productFiles: { with: { file: true } },
-            },
+            with: productRelations,
         });
 
         if (!row) {
             return null;
         }
 
-        const { productAuthors, productFiles, ...productFields } = row;
         return {
-            ...productFields,
-            authors: productAuthors.map((pa) => pa.author),
-            files: productFiles.map((pf) => pf.file),
+            ...mapProductRelations(row),
             userStatusId: null,
         };
     }

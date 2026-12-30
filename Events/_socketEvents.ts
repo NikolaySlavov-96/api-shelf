@@ -85,9 +85,9 @@ const requireValidSession = (socket: any): PrincipalInfo | null => {
 
 const _socketEvents = (io) => {
     io.on('connection', async (socket) => {
-        const connectId = socket.id as string;
+        const connectId: string = socket.id;
 
-        const principalInfo = derivePrincipal(socket.handshake);
+        const principalInfo = await derivePrincipal(socket.handshake);
         if (!principalInfo) {
             socket.emit(ESendEvents.ERROR, updateMessage(MESSAGES.INVALID_AUTHORIZE_TOKEN).user);
             socket.disconnect(true);
@@ -114,7 +114,7 @@ const _socketEvents = (io) => {
 
         socket.join(principalRoom(principalInfo.principal));
 
-        await registerNewVisitor(connectId, socket.handshake?.auth?.token);
+        await registerNewVisitor(connectId, principalInfo.userId);
 
         socket.on(EReceiveEvents.USER_CONNECT, async (data: IUserConnect) => {
             if (!isEmpty(data)) {

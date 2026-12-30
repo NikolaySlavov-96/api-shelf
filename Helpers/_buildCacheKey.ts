@@ -1,14 +1,12 @@
-import { type Request as expressRequest } from 'express';
-
 import { cacheKeys } from '../constants';
-import { type Request as customRequest } from '../Types/expressType';
+import { type Request } from '../Types/expressType';
 
-import { pageParser, searchParser, statusParser } from '.';
+import { _pageParser, _searchParser, _statusParser } from './_queryParsers';
+import { _getUserId as getUserId } from './getUserId';
 
-type TRequest = expressRequest | customRequest;
+type TCacheRequest = Pick<Request, 'body' | 'params' | 'query' | 'user'>;
 
-// const _buildCacheKey = (key: keyof cacheKeys, req) => {
-const _buildCacheKey = (key, req) => {
+const _buildCacheKey = (key: string, req: TCacheRequest): string => {
     let customKey = key;
 
     if (key === cacheKeys.PRODUCT_ID) {
@@ -16,14 +14,14 @@ const _buildCacheKey = (key, req) => {
     }
     if (key === cacheKeys.PRODUCT_STATUS_ID) {
         const productId = req.params.id || req.params.productId || req.body.productId;
-        customKey += `${productId}-${req?.user?._id}`;
+        customKey += `${productId}-${getUserId(req)}`;
     }
     if (key === cacheKeys.ALL_PRODUCTS) {
-        const { limit, offset } = pageParser(req?.query);
-        const { searchContent } = searchParser(req?.query);
-        const { statusId } = statusParser(req?.query);
+        const { limit, offset } = _pageParser(req?.query);
+        const { searchContent } = _searchParser(req?.query);
+        const { statusId } = _statusParser(req?.query);
 
-        customKey += `${limit}-${offset}-${searchContent}-${statusId}-${req?.user?._id}`;
+        customKey += `${limit}-${offset}-${searchContent}-${statusId}-${getUserId(req)}`;
     }
 
     return customKey;
