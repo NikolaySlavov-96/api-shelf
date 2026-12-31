@@ -1,16 +1,14 @@
 import { cacheKeys, MESSAGES, queryOperators, RESPONSE_STATUS_CODE } from '../constants';
-import { buildCacheKey, getAuthContext, getUserId, pageParser, searchParser } from '../Helpers';
+import { buildCacheKey, getUserId, pageParser, searchParser } from '../Helpers';
 import { cacheDataWithExpiration, deleteCacheEntry, deleteKeysWithPrefix } from '../services/cacheService';
 import * as productStatusService from '../services/productStatusService';
+import { type Request } from '../Types/expressType';
 import { updateMessage } from '../util';
 
-export const getAllStatus = async (req, res, next) => {
-    try {
-        const result = await productStatusService.getAllStates();
-        res.status(200).json(result);
-    } catch (err) {
-        next(err);
-    }
+const invalidateStatusCache = async (req: Request) => {
+    await deleteCacheEntry(buildCacheKey(cacheKeys.PRODUCT_STATUS_ID, req));
+    // Catalogue pages embed the user's status for each product.
+    await deleteKeysWithPrefix(cacheKeys.ALL_PRODUCTS);
 };
 
 export const getStatusCounts = async (req, res, next) => {
@@ -66,25 +64,15 @@ export const getProductStatusById = async (req, res, next) => {
 
 export const createProductStatus = async (req, res, next) => {
     try {
-        const auth = getAuthContext(req);
-        if (!auth?.isVerify) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.ACCOUNT_IS_NOT_VERIFY).user);
-            return;
-        }
-
         const status = await productStatusService.getStateById(req.body.statusId);
         if (!status) {
             res.status(RESPONSE_STATUS_CODE.BAD_REQUEST).json(updateMessage(MESSAGES.STATUS_DOES_NOT_EXIST).user);
             return;
         }
 
-        await productStatusService.addingNewProductStatus(auth.id, req.body);
+        await productStatusService.addingNewProductStatus(getUserId(req), req.body);
 
-        const key = buildCacheKey(cacheKeys.PRODUCT_STATUS_ID, req);
-        await deleteCacheEntry(key);
-        // The catalog now embeds the user's current status per product, so a status change
-        // invalidates those cached pages.
-        await deleteKeysWithPrefix(cacheKeys.ALL_PRODUCTS);
+        await invalidateStatusCache(req);
 
         res.status(RESPONSE_STATUS_CODE.CREATED).json(
             updateMessage(MESSAGES.SUCCESSFULLY_ADDED_PRODUCT_IN_COLLECTION).user,
@@ -96,24 +84,15 @@ export const createProductStatus = async (req, res, next) => {
 
 export const deleteProductStatus = async (req, res, next) => {
     try {
-        const auth = getAuthContext(req);
-        if (!auth?.isVerify) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.ACCOUNT_IS_NOT_VERIFY).user);
-            return;
-        }
-
         const productId = parseInt(req.params.productId);
-        const removed = await productStatusService.removeProductStatus(auth.id, productId);
+        const removed = await productStatusService.removeProductStatus(getUserId(req), productId);
 
         if (!removed) {
             res.status(RESPONSE_STATUS_CODE.BAD_REQUEST).json(updateMessage(MESSAGES.PRODUCT_NOT_IN_COLLECTION).user);
             return;
         }
 
-        const key = buildCacheKey(cacheKeys.PRODUCT_STATUS_ID, req);
-        await deleteCacheEntry(key);
-        // Removing a shelf status changes what the catalog shows for this user.
-        await deleteKeysWithPrefix(cacheKeys.ALL_PRODUCTS);
+        await invalidateStatusCache(req);
 
         res.status(RESPONSE_STATUS_CODE.OK).json(
             updateMessage(MESSAGES.SUCCESSFULLY_REMOVED_PRODUCT_FROM_COLLECTION).user,

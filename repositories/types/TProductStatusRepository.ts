@@ -1,17 +1,10 @@
 import { type TProductStatusRow } from '../../db/schema';
 
-import { type TAuthorRecord } from './TAuthorRepository';
-import { type TFileRecord } from './TFileRepository';
-import { type TProductRecord } from './TProductRepository';
+import { type TProductListQuery, type TProductWithAuthorsAndFiles } from './TProductRepository';
 
 export type TProductStatusRecord = TProductStatusRow;
 
 export type TProductStatusCreateInput = Pick<TProductStatusRow, 'userId' | 'productId' | 'statusId'>;
-
-export type TProductWithAuthorsAndFiles = TProductRecord & {
-    authors: TAuthorRecord[];
-    files: TFileRecord[];
-};
 
 export type TProductStatusUserRef = {
     id: number;
@@ -33,13 +26,9 @@ export type TProductStatusWithRelations = {
     state: TProductStatusStateRef;
 };
 
-export type TProductStatusListQuery = {
+export type TProductStatusListQuery = Omit<TProductListQuery, 'statusId' | 'userId'> & {
     statusId: number | null;
     userId: number;
-    offset: number;
-    limit: number;
-    filterOperator: string;
-    searchContent?: string;
 };
 
 export type TProductStatusListResult = {

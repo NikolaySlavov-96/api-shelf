@@ -10,6 +10,7 @@ import { expressConfig, mongoClient, redisClient, router } from './config';
 import { verifyDatabaseConnections } from './db';
 import { initEmitters, socketEvents } from './Events';
 import { createLogger, globalErrorHandling } from './Helpers';
+import { allowedOrigins } from './middleware';
 
 const log = createLogger('bootstrap');
 
@@ -27,11 +28,6 @@ async function start() {
     await subClient.connect();
 
     const initServer = server.createServer(app);
-
-    const allowedOrigins = (process.env.CORS_ORIGIN ?? process.env.WEB_URI ?? '')
-        .split(',')
-        .map((o) => o.trim())
-        .filter(Boolean);
 
     const io = new SocketIOServer(initServer, {
         path: SOCKET_ADDRESS,

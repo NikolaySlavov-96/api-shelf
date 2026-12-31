@@ -1,3 +1,4 @@
+export { EBookOrientation } from './_bookOrientation';
 export { _cacheTimes as cacheTimes } from './_cache';
 export { default as cacheKeys } from './_cache';
 export { default as EMAIL } from './_emailConstants';

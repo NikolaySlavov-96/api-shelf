@@ -13,6 +13,7 @@ export interface IAuthIdentity {
     email: string;
     isVerify: boolean;
     role: EUserRole;
+    exp?: number;
 }
 
 export type TVerifyResult = IAuthIdentity | { error: unknown };

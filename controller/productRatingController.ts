@@ -1,8 +1,7 @@
-import { cacheKeys, MESSAGES, RESPONSE_STATUS_CODE } from '../constants';
-import { buildCacheKey, getAuthContext, getUserId } from '../Helpers';
+import { cacheKeys, RESPONSE_STATUS_CODE } from '../constants';
+import { buildCacheKey, getUserId } from '../Helpers';
 import { deleteCacheEntry } from '../services/cacheService';
 import * as productRatingService from '../services/productRatingService';
-import { updateMessage } from '../util';
 
 export const getProductRating = async (req, res, next) => {
     try {
@@ -20,12 +19,7 @@ export const getProductRating = async (req, res, next) => {
 
 export const rateProduct = async (req, res, next) => {
     try {
-        const auth = getAuthContext(req);
-        if (!auth?.isVerify) {
-            res.status(RESPONSE_STATUS_CODE.FORBIDDEN).json(updateMessage(MESSAGES.ACCOUNT_IS_NOT_VERIFY).user);
-            return;
-        }
-        const userId = auth.id;
+        const userId = getUserId(req);
 
         const productId = parseInt(req.params.id);
         const { rating } = req.body;

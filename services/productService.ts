@@ -1,10 +1,12 @@
-import { MESSAGES } from '../constants';
+import { EBookOrientation, MESSAGES, RESPONSE_STATUS_CODE } from '../constants';
 import { EMappedType, mappedSingleObject, responseMapper } from '../Helpers';
 import { repositories } from '../repositories';
 import { updateMessage } from '../util';
 
 import { getRatingAggregate } from './productRatingService';
 import { attachStatusHistory } from './productStatusService';
+
+const bookOrientations = Object.values(EBookOrientation);
 
 export const getAllData = async ({ offset, limit, filterOperator, searchContent, statusId, userId }) => {
     const result = await repositories.product.findAndCount({
@@ -69,11 +71,17 @@ export const create = async ({
     productTitle,
     genre,
     filesId,
+    orientation,
     pages,
     publishedYear,
     description,
     authorsSeparator,
 }) => {
+    const bookOrientation = orientation ?? EBookOrientation.COVER;
+    if (!bookOrientations.includes(bookOrientation)) {
+        return updateMessage(MESSAGES.INCORRECT_DATA, RESPONSE_STATUS_CODE.BAD_REQUEST);
+    }
+
     const modTitle = productTitle.trim();
     const modGenre = genre?.trim();
 
@@ -88,6 +96,7 @@ export const create = async ({
     const created = await repositories.product.create({
         productTitle: modTitle,
         genre: modGenre,
+        orientation: bookOrientation,
         pages,
         publishedYear,
         description: description?.trim(),

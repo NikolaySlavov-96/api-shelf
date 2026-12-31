@@ -15,6 +15,13 @@
       "when": 1780415896673,
       "tag": "0001_improve-count-visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798456953012,
+      "tag": "0002_magical_karnak",
+      "breakpoints": true
     }
   ]
 }

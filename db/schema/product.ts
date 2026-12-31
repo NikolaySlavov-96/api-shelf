@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
     integer,
+    pgEnum,
     pgTable,
     serial,
     smallint,
@@ -11,11 +12,15 @@ import {
     varchar,
 } from 'drizzle-orm/pg-core';
 
+import { EBookOrientation } from '../../constants';
+
 import { productAuthors } from './productAuthor';
 import { productFiles } from './productFile';
 import { productRatings } from './productRating';
 import { productStatuses } from './productStatus';
 import { TABLE_NAMES } from './tableNames';
+
+export const bookOrientationEnum = pgEnum('book_orientation', [EBookOrientation.COVER, EBookOrientation.SPINE]);
 
 export const products = pgTable(
     TABLE_NAMES.PRODUCT,
@@ -24,6 +29,7 @@ export const products = pgTable(
         productTitle: varchar('productTitle', { length: 140 }),
         genre: varchar('genre', { length: 45 }),
         isVerify: boolean('isVerify').default(false).notNull(),
+        orientation: bookOrientationEnum('orientation'),
         pages: integer('pages'),
         publishedYear: smallint('publishedYear'),
         description: text('description'),

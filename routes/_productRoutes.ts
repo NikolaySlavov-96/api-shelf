@@ -1,16 +1,17 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 
-const product = Router();
-
-import { cacheKeys, ROUTING_MESSAGES } from '../constants';
+import { cacheKeys, EUserRole, ROUTING_MESSAGES } from '../constants';
 import * as productController from '../controller/productController';
 import * as productRatingController from '../controller/productRatingController';
 import * as productStatusController from '../controller/productStatusController';
-import { cacheMiddleware, expressValidator, isAuthenticated } from '../middleware';
+import { getStates } from '../controller/stateController';
+import { cacheMiddleware, expressValidator, isAuthenticated, requireVerified } from '../middleware';
+
+const product = Router();
 
 product.get('/', cacheMiddleware(cacheKeys.ALL_PRODUCTS), productController.getAllProducts);
-product.get('/status/all', productStatusController.getAllStatus);
+product.get('/status/all', getStates);
 product.get('/status/counts', isAuthenticated(), productStatusController.getStatusCounts);
 
 product.get('/:id', cacheMiddleware(cacheKeys.PRODUCT_ID), productController.getProductById);
@@ -28,9 +29,10 @@ product.post(
     isAuthenticated(),
     body('rating').isFloat({ min: 1, max: 5 }).withMessage(ROUTING_MESSAGES.RATING_RANGE),
     expressValidator,
+    requireVerified(),
     productRatingController.rateProduct,
 );
-// Get all product By specific status
+
 product.get('/status/:statusId', isAuthenticated(), productStatusController.getAllProductsByStatus);
 
 product.post(
@@ -55,6 +57,7 @@ product.post(
         .isLength({ min: 1, max: 8 })
         .withMessage(ROUTING_MESSAGES.AUTHORS_SEPARATOR),
     expressValidator,
+    requireVerified(EUserRole.SUPPORT),
     productController.createProduct,
 );
 
@@ -64,10 +67,11 @@ product.post(
     body('productId').isLength({ min: 1 }).withMessage(ROUTING_MESSAGES.PRODUCT_ID_IS_REQUIRED),
     body('statusId').isInt({ min: 1 }).withMessage(ROUTING_MESSAGES.PRODUCT_COLLECTION_TYPE),
     expressValidator,
+    requireVerified(),
     productStatusController.createProductStatus,
 );
 
 // Remove (soft-delete) a product from the user's shelf
-product.delete('/status/:productId', isAuthenticated(), productStatusController.deleteProductStatus);
+product.delete('/status/:productId', isAuthenticated(), requireVerified(), productStatusController.deleteProductStatus);
 
 export default product;
