@@ -41,7 +41,7 @@ export class ProductStatusRepository implements TProductStatusRepository {
             : undefined;
         const where = and(
             buildActiveStatusFilter(query.userId, query.statusId),
-            matchingProducts ? inArray(productStatuses.productId, matchingProducts) : undefined,
+            matchingProducts !== undefined ? inArray(productStatuses.productId, matchingProducts) : undefined,
         );
         const { count: total, page } = await this.getStatusPage(where, query);
         const statusRows = await this.dbRead.query.productStatuses.findMany({

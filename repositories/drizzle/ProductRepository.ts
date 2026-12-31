@@ -29,7 +29,7 @@ export class ProductRepository implements TProductRepository {
                 : undefined;
         const where = and(
             buildProductSearch(this.dbRead, query),
-            productsByStatus ? inArray(products.id, productsByStatus) : undefined,
+            productsByStatus !== undefined ? inArray(products.id, productsByStatus) : undefined,
         );
 
         const totalRows = await this.dbRead.select({ value: count() }).from(products).where(where);
